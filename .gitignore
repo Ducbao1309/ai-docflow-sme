@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+.env
+node_modules/
+apps/web/.next/
+apps/web/out/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+tmp_storage/
+*.tsbuildinfo

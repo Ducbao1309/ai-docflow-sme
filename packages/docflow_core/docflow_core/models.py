@@ -1,0 +1,138 @@
+"""SQLAlchemy async ORM models: tenants, documents, document_pages, and extracted_fields."""
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def _uuid() -> str:
+    return str(uuid.uuid4())
+
+
+JSONType = JSON().with_variant(JSONB, "postgresql")
+
+
+class Base(DeclarativeBase):
+    """Declarative base for AI DocFlow SME tables."""
+
+
+class Tenant(Base):
+    """Multi-tenant SME company with isolated AegisGate virtual API key."""
+
+    __tablename__ = "tenants"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
+    aegis_virtual_key: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    plan: Mapped[str] = mapped_column(String(24), default="free", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    documents: Mapped[list["Document"]] = relationship(
+        back_populates="tenant", cascade="all, delete-orphan"
+    )
+
+
+class Document(Base):
+    """Uploaded invoice, purchase order, delivery note, or contract awaiting/after OCR."""
+
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    doc_type: Mapped[str] = mapped_column(
+        String(32), default="invoice", nullable=False, index=True
+    )  # invoice | purchase_order | delivery_note | contract
+    file_name: Mapped[str] = mapped_column(String(260), nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    content_type: Mapped[str] = mapped_column(
+        String(120), default="application/pdf", nullable=False
+    )
+    file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), default="UPLOADED", nullable=False, index=True
+    )  # UPLOADED | PROCESSING | EXTRACTED | NEEDS_REVIEW | APPROVED | FAILED
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ai_provider: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    ai_cost_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, index=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    tenant: Mapped[Tenant] = relationship(back_populates="documents")
+    pages: Mapped[list["DocumentPage"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    fields: Mapped[list["ExtractedField"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "file_sha256", name="uq_doc_tenant_sha256"),
+        Index("ix_docs_tenant_status", "tenant_id", "status"),
+    )
+
+
+class DocumentPage(Base):
+    """Rendered raster page image and OCR text blocks with normalized [0..1] boxes."""
+
+    __tablename__ = "document_pages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_storage_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    width_px: Mapped[int] = mapped_column(Integer, nullable=False)
+    height_px: Mapped[int] = mapped_column(Integer, nullable=False)
+    raw_ocr_blocks: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    document: Mapped[Document] = relationship(back_populates="pages")
+
+
+class ExtractedField(Base):
+    """Grounded extracted schema field linked to normalized bounding box [x1, y1, x2, y2]."""
+
+    __tablename__ = "extracted_fields"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    field_key: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    field_value: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_block_ids: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    bbox: Mapped[list[float] | None] = mapped_column(JSONType, nullable=True)
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_line_item: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    document: Mapped[Document] = relationship(back_populates="fields")

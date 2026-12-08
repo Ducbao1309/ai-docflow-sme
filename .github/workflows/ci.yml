@@ -1,0 +1,28 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  api-worker-test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install core, API, and worker packages
+        run: |
+          pip install --upgrade pip
+          pip install -e ./packages/docflow_core
+          pip install -e "./apps/api[dev]"
+          pip install pymupdf pillow numpy httpx rapidocr-onnxruntime
+          pip install --no-deps -e ./apps/worker
+      - name: Lint with Ruff
+        run: ruff check packages apps tests samples
+      - name: Run Pytest
+        run: pytest -v --tb=short
