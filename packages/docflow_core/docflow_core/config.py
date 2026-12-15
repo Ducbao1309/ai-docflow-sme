@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.85
     max_worker_retries: int = 3
     ocr_backend: str = "auto"  # auto | rapidocr | synthetic_fallback
+    webhook_target_url: str = ""
+    webhook_hmac_secret: str = "docflow_webhook_secret_dev"
 
     cors_origins: list[str] = [
         "http://localhost:3004",

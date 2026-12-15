@@ -77,6 +77,9 @@ class Document(Base):
     retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     ai_provider: Mapped[str | None] = mapped_column(String(40), nullable=True)
     ai_cost_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    rule_status: Mapped[str] = mapped_column(String(24), default="PENDING", nullable=False)
+    rule_issues: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    webhook_status: Mapped[str] = mapped_column(String(24), default="NONE", nullable=False)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, index=True
@@ -88,6 +91,9 @@ class Document(Base):
         back_populates="document", cascade="all, delete-orphan"
     )
     fields: Mapped[list["ExtractedField"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    audit_logs: Mapped[list["AuditLog"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
 
@@ -136,3 +142,54 @@ class ExtractedField(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     document: Mapped[Document] = relationship(back_populates="fields")
+
+
+class AuditLog(Base):
+    """Immutable audit trail of manual human-in-the-loop field edits."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    old_value: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    new_value: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    edited_by: Mapped[str] = mapped_column(String(120), default="accountant", nullable=False)
+    edited_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, index=True
+    )
+
+    document: Mapped[Document] = relationship(back_populates="audit_logs")
+
+
+class Reconciliation(Base):
+    """2-way PO vs Invoice reconciliation result with line-item comparisons."""
+
+    __tablename__ = "reconciliations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    po_document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    invoice_document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), default="MATCHED", nullable=False, index=True
+    )  # MATCHED | DISCREPANCY | APPROVED_WITH_EXCEPTION | REJECTED
+    po_total: Mapped[str] = mapped_column(String(40), default="0", nullable=False)
+    invoice_total: Mapped[str] = mapped_column(String(40), default="0", nullable=False)
+    variance_amount: Mapped[str] = mapped_column(String(40), default="0", nullable=False)
+    line_comparisons: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    discrepancies: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, index=True
+    )

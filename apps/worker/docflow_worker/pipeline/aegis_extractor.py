@@ -37,6 +37,86 @@ def _extract_json_dict(raw_text: str) -> dict:
         return {}
 
 
+def _bbox_val(block: dict, index: int) -> float:
+    bbox = block.get("bbox")
+    if isinstance(bbox, list) and len(bbox) == 4:
+        return float(bbox[index])
+    return 0.0
+
+
+def _bbox_y_center(block: dict) -> float:
+    bbox = block.get("bbox")
+    if isinstance(bbox, list) and len(bbox) == 4:
+        return (float(bbox[1]) + float(bbox[3])) / 2.0
+    return 0.0
+
+
+def _extract_line_items_heuristic(blocks: list[dict]) -> list[dict]:
+    """Parse structured `Item N: Name | Qty: Q | Unit Price: P | Amount: A` OCR rows."""
+    item_re = re.compile(
+        r"Item\s*\d+\s*:\s*(.+?)\s*(?:\||¦|/|\s+[lI]\s+)\s*Qty\s*:\s*([0-9.,]+)\s*"
+        r"(?:\||¦|/|\s+[lI]\s+)\s*Unit\s*Price\s*:\s*([0-9.,]+)\s*"
+        r"(?:\||¦|/|\s+[lI]\s+)\s*Amount\s*:\s*([0-9.,]+)",
+        re.IGNORECASE,
+    )
+    ordered = sorted(
+        blocks,
+        key=lambda b: (
+            int(b.get("page_number", 1)),
+            round(_bbox_y_center(b), 2),
+            _bbox_val(b, 0),
+        ),
+    )
+    row_groups: list[list[dict]] = []
+    for blk in ordered:
+        has_box = isinstance(blk.get("bbox"), list) and len(blk["bbox"]) == 4
+        if (
+            row_groups
+            and has_box
+            and int(blk.get("page_number", 1)) == int(row_groups[-1][0].get("page_number", 1))
+            and isinstance(row_groups[-1][0].get("bbox"), list)
+            and abs(_bbox_y_center(blk) - _bbox_y_center(row_groups[-1][0])) <= 0.018
+        ):
+            row_groups[-1].append(blk)
+            continue
+        row_groups.append([blk])
+
+    items: list[dict] = []
+    for grp in row_groups:
+        grp_sorted = sorted(grp, key=lambda b: _bbox_val(b, 0))
+        merged_text = " | ".join(str(b.get("text", "")).strip() for b in grp_sorted)
+        m = item_re.search(merged_text)
+        if not m:
+            continue
+        conf = round(min(float(b.get("conf", 0.9)) for b in grp_sorted), 4)
+        bids = [b["id"] for b in grp_sorted]
+        items.append(
+            {
+                "name": {
+                    "value": m.group(1).strip(),
+                    "source_block_ids": bids,
+                    "confidence": conf,
+                },
+                "qty": {
+                    "value": m.group(2).strip(),
+                    "source_block_ids": bids,
+                    "confidence": conf,
+                },
+                "unit_price": {
+                    "value": m.group(3).strip(),
+                    "source_block_ids": bids,
+                    "confidence": conf,
+                },
+                "amount": {
+                    "value": m.group(4).strip(),
+                    "source_block_ids": bids,
+                    "confidence": conf,
+                },
+            }
+        )
+    return items
+
+
 def _heuristic_extract(doc_type: str, blocks: list[dict]) -> dict:
     """Deterministic fallback extractor used when AegisGate key is absent in unit tests."""
     schema_cls, _ = DOC_SCHEMA_MAP.get(doc_type, DOC_SCHEMA_MAP["invoice"])
@@ -60,13 +140,15 @@ def _heuristic_extract(doc_type: str, blocks: list[dict]) -> dict:
     payload: dict = {}
     if doc_type == "purchase_order":
         payload = {
-            "po_number": _find(r"(?:PO|Đơn hàng)\s*(?:No|#|:)?\s*([A-Z0-9\-/]+)"),
+            "po_number": _find(r"(?:PO|Đơn\s*hàng)\s*(?:No|#|:)?\s*([A-Z0-9\-/]+)"),
             "issue_date": _find(r"(?:Ngày|Date)\s*:?\s*(\d{2}[/-]\d{2}[/-]\d{4})"),
             "vendor_name": _find(r"(?:Nhà cung cấp|Vendor|Supplier)\s*:?\s*(.+)"),
             "vendor_tax_code": _find(r"(?:MST|Tax\s*ID|Mã số thuế)\s*:?\s*([0-9\-]{8,16})"),
-            "buyer_tax_code": _find(r"(?:Buyer MST|MST mua)\s*:?\s*([0-9\-]{8,16})"),
-            "total_amount": _find(r"(?:Tổng tiền|Total Amount|Total)\s*:?\s*([0-9.,]+)"),
-            "line_items": [],
+            "buyer_tax_code": _find(
+                r"(?:Buyer\s*Tax|Buyer\s*MST|MST\s*mua)\s*:?\s*([0-9\-]{8,16})"
+            ),
+            "total_amount": _find(r"(?:Tổng tiền|Total\s*Amount|Total)\s*:?\s*([0-9.,]+)"),
+            "line_items": _extract_line_items_heuristic(blocks),
         }
     elif doc_type == "delivery_note":
         payload = {
@@ -98,7 +180,7 @@ def _heuristic_extract(doc_type: str, blocks: list[dict]) -> dict:
             "total_amount": _find(
                 r"(?:Tổng (?:tiền )?thanh toán|Total\s*Amount|Grand Total)\s*:?\s*([0-9.,]+)"
             ),
-            "line_items": [],
+            "line_items": _extract_line_items_heuristic(blocks),
         }
 
     return schema_cls.model_validate(payload).model_dump()

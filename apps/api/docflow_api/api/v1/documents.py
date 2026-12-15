@@ -16,13 +16,22 @@ from fastapi import (
     status,
 )
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docflow_api.services.enqueue import enqueue_document_job
+from docflow_api.services.exporter import build_document_excel, dispatch_signed_webhook
 from docflow_core.config import get_settings
 from docflow_core.metrics import UPLOADS_TOTAL
-from docflow_core.models import Document, DocumentPage, ExtractedField, Tenant
+from docflow_core.models import (
+    AuditLog,
+    Document,
+    DocumentPage,
+    ExtractedField,
+    Reconciliation,
+    Tenant,
+)
+from docflow_core.rules import evaluate_document_rules
 from docflow_core.session import get_db
 from docflow_core.storage import get_storage
 
@@ -36,6 +45,28 @@ class DocumentStatusUpdateInput(BaseModel):
     """Allow human reviewer to approve/update document verification status."""
 
     status: str = Field(pattern=r"^(EXTRACTED|NEEDS_REVIEW|APPROVED|FAILED)$")
+
+
+class FieldEditItem(BaseModel):
+    """Single manual correction submitted from Split-View UI."""
+
+    field_key: str = Field(min_length=1, max_length=120)
+    field_value: str = Field(default="")
+
+
+class DocumentFieldPatchInput(BaseModel):
+    """Batch human-in-the-loop corrections triggering audit logs & rule re-validation."""
+
+    edits: list[FieldEditItem] = Field(min_length=1)
+    edited_by: str = Field(default="accountant", min_length=1, max_length=120)
+
+
+class DocumentApproveInput(BaseModel):
+    """Approve extracted document and optionally sign/dispatch webhook."""
+
+    approved_by: str = Field(default="accountant", min_length=1, max_length=120)
+    webhook_url: str = Field(default="", max_length=400)
+    force: bool = False
 
 
 def _serialize_document(doc: Document, tenant_slug: str) -> dict:
@@ -54,9 +85,23 @@ def _serialize_document(doc: Document, tenant_slug: str) -> dict:
         "retry_count": doc.retry_count,
         "ai_provider": doc.ai_provider,
         "ai_cost_usd": doc.ai_cost_usd,
+        "rule_status": doc.rule_status,
+        "rule_issues": doc.rule_issues or [],
+        "webhook_status": doc.webhook_status,
         "error_message": doc.error_message,
         "created_at": doc.created_at.isoformat(),
         "completed_at": doc.completed_at.isoformat() if doc.completed_at else None,
+    }
+
+
+def _serialize_audit_log(log: AuditLog) -> dict:
+    return {
+        "id": log.id,
+        "field_key": log.field_key,
+        "old_value": log.old_value,
+        "new_value": log.new_value,
+        "edited_by": log.edited_by,
+        "edited_at": log.edited_at.isoformat(),
     }
 
 
@@ -246,12 +291,227 @@ async def get_document_detail(doc_id: str, db: AsyncSession = Depends(get_db)) -
             .order_by(ExtractedField.page_number.asc(), ExtractedField.created_at.asc())
         )
     ).scalars().all()
+    audits = (
+        await db.execute(
+            select(AuditLog)
+            .where(AuditLog.document_id == doc.id)
+            .order_by(AuditLog.edited_at.desc())
+        )
+    ).scalars().all()
 
     return {
         "document": _serialize_document(doc, slug),
         "pages": [_serialize_page(p) for p in pages],
         "fields": [_serialize_field(f) for f in fields],
+        "audit_logs": [_serialize_audit_log(a) for a in audits],
     }
+
+
+@router.patch("/{doc_id}/fields")
+async def patch_document_fields(
+    doc_id: str,
+    body: DocumentFieldPatchInput,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Save human edits, append audit_logs, and re-run deterministic Rule Engine."""
+    row = (
+        await db.execute(
+            select(Document, Tenant.slug)
+            .join(Tenant, Document.tenant_id == Tenant.id)
+            .where(Document.id == doc_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    doc, slug = row
+    fields = list(
+        (
+            await db.execute(
+                select(ExtractedField)
+                .where(ExtractedField.document_id == doc.id)
+                .order_by(ExtractedField.page_number.asc(), ExtractedField.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_key = {f.field_key: f for f in fields}
+
+    for edit in body.edits:
+        new_val = edit.field_value.strip()
+        existing = by_key.get(edit.field_key)
+        if existing is not None:
+            if existing.field_value != new_val:
+                db.add(
+                    AuditLog(
+                        document_id=doc.id,
+                        field_key=edit.field_key,
+                        old_value=existing.field_value,
+                        new_value=new_val,
+                        edited_by=body.edited_by.strip(),
+                    )
+                )
+                existing.field_value = new_val
+                existing.confidence = 1.0
+                existing.needs_review = False
+        else:
+            db.add(
+                AuditLog(
+                    document_id=doc.id,
+                    field_key=edit.field_key,
+                    old_value="",
+                    new_value=new_val,
+                    edited_by=body.edited_by.strip(),
+                )
+            )
+            created = ExtractedField(
+                document_id=doc.id,
+                page_number=1,
+                field_key=edit.field_key,
+                field_value=new_val,
+                source_block_ids=[],
+                confidence=1.0,
+                bbox=None,
+                needs_review=False,
+                is_line_item=edit.field_key.startswith("line_items["),
+            )
+            db.add(created)
+            fields.append(created)
+            by_key[edit.field_key] = created
+
+    await db.flush()
+    rule_report = evaluate_document_rules(fields)
+    doc.rule_status = rule_report["status"]
+    doc.rule_issues = rule_report["issues"]
+    if doc.status == "NEEDS_REVIEW" and rule_report["passed"]:
+        doc.status = "EXTRACTED"
+
+    await db.commit()
+    await db.refresh(doc)
+
+    audits = (
+        await db.execute(
+            select(AuditLog)
+            .where(AuditLog.document_id == doc.id)
+            .order_by(AuditLog.edited_at.desc())
+        )
+    ).scalars().all()
+    return {
+        "document": _serialize_document(doc, slug),
+        "fields": [_serialize_field(f) for f in fields],
+        "audit_logs": [_serialize_audit_log(a) for a in audits],
+    }
+
+
+@router.post("/{doc_id}/approve")
+async def approve_document(
+    doc_id: str,
+    body: DocumentApproveInput | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Approve verified document and emit HMAC-SHA256 signed webhook."""
+    req = body or DocumentApproveInput()
+    row = (
+        await db.execute(
+            select(Document, Tenant.slug)
+            .join(Tenant, Document.tenant_id == Tenant.id)
+            .where(Document.id == doc_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    doc, slug = row
+    fields = list(
+        (
+            await db.execute(
+                select(ExtractedField)
+                .where(ExtractedField.document_id == doc.id)
+                .order_by(ExtractedField.page_number.asc(), ExtractedField.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    rule_report = evaluate_document_rules(fields)
+    doc.rule_status = rule_report["status"]
+    doc.rule_issues = rule_report["issues"]
+
+    if not rule_report["passed"] and not req.force:
+        raise HTTPException(
+            status_code=400,
+            detail="Document has Rule Engine discrepancies. Resolve violations or pass force=true.",
+        )
+
+    doc.status = "APPROVED"
+    webhook_res = await dispatch_signed_webhook(
+        doc=doc,
+        tenant_slug=slug,
+        fields=fields,
+        approved_by=req.approved_by,
+        target_url=req.webhook_url,
+    )
+    doc.webhook_status = webhook_res["status"]
+    await db.commit()
+    await db.refresh(doc)
+    return {
+        "document": _serialize_document(doc, slug),
+        "webhook": webhook_res,
+    }
+
+
+@router.get("/{doc_id}/export")
+async def export_document_xlsx(
+    doc_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Export grounded document data, line items, and discrepancies as a 3-sheet .xlsx workbook."""
+    row = (
+        await db.execute(
+            select(Document, Tenant.slug)
+            .join(Tenant, Document.tenant_id == Tenant.id)
+            .where(Document.id == doc_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    doc, slug = row
+    fields = list(
+        (
+            await db.execute(
+                select(ExtractedField)
+                .where(ExtractedField.document_id == doc.id)
+                .order_by(ExtractedField.page_number.asc(), ExtractedField.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    recs = list(
+        (
+            await db.execute(
+                select(Reconciliation).where(
+                    or_(
+                        Reconciliation.po_document_id == doc.id,
+                        Reconciliation.invoice_document_id == doc.id,
+                    )
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    xlsx_bytes = build_document_excel(doc, slug, fields, recs)
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="docflow_{doc.id[:8]}.xlsx"',
+        },
+    )
 
 
 @router.get("/{doc_id}/pages/{page_number}/image")

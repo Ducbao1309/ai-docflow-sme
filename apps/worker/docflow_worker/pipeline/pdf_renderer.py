@@ -16,31 +16,41 @@ class RenderedPage:
     width_px: int
     height_px: int
     native_blocks: list[dict] = field(default_factory=list)
+    has_images: bool = False
 
 
 def _extract_pdf_native_blocks(page: pymupdf.Page) -> list[dict]:
-    """Extract normalized PyMuPDF native text blocks as degraded-mode OCR fallback."""
+    """Extract normalized per-line PyMuPDF native text blocks for hybrid OCR."""
     rect = page.rect
     page_w = max(float(rect.width), 1.0)
     page_h = max(float(rect.height), 1.0)
     blocks: list[dict] = []
-    for raw in page.get_text("blocks"):
-        x0, y0, x1, y1, text, *_ = raw
-        clean = " ".join(str(text).split())
-        if not clean:
+    text_dict = page.get_text("dict")
+    for raw_block in text_dict.get("blocks", []):
+        if raw_block.get("type", 0) != 0:
             continue
-        blocks.append(
-            {
-                "text": clean,
-                "bbox": [
-                    round(max(0.0, min(1.0, float(x0) / page_w)), 4),
-                    round(max(0.0, min(1.0, float(y0) / page_h)), 4),
-                    round(max(0.0, min(1.0, float(x1) / page_w)), 4),
-                    round(max(0.0, min(1.0, float(y1) / page_h)), 4),
-                ],
-                "conf": 0.99,
-            }
-        )
+        for line in raw_block.get("lines", []):
+            spans = line.get("spans", [])
+            raw_line = "".join(str(sp.get("text", "")) for sp in spans)
+            clean = " ".join(raw_line.split())
+            if not clean:
+                continue
+            bbox = line.get("bbox")
+            if not bbox or len(bbox) != 4:
+                continue
+            x0, y0, x1, y1 = (float(v) for v in bbox)
+            blocks.append(
+                {
+                    "text": clean,
+                    "bbox": [
+                        round(max(0.0, min(1.0, x0 / page_w)), 4),
+                        round(max(0.0, min(1.0, y0 / page_h)), 4),
+                        round(max(0.0, min(1.0, x1 / page_w)), 4),
+                        round(max(0.0, min(1.0, y1 / page_h)), 4),
+                    ],
+                    "conf": 0.99,
+                }
+            )
     return blocks
 
 
@@ -66,6 +76,7 @@ def render_document_to_pngs(
                         width_px=int(pix.width),
                         height_px=int(pix.height),
                         native_blocks=_extract_pdf_native_blocks(page),
+                        has_images=bool(page.get_images(full=False)),
                     )
                 )
         return rendered

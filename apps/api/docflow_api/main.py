@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from docflow_api.api.v1.documents import router as documents_router
+from docflow_api.api.v1.reconciliations import router as reconciliations_router
 from docflow_api.api.v1.tenants import router as tenants_router
 from docflow_core.config import get_settings
 from docflow_core.logging import configure_logging
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
 
     app.include_router(tenants_router)
     app.include_router(documents_router)
+    app.include_router(reconciliations_router)
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:

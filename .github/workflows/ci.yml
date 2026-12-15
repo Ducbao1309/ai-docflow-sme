@@ -26,3 +26,18 @@ jobs:
         run: ruff check packages apps tests samples
       - name: Run Pytest
         run: pytest -v --tb=short
+
+  web-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Next.js Production Build
+        run: npm run build

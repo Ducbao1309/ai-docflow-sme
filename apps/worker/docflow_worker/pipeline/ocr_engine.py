@@ -47,6 +47,60 @@ def normalize_bbox(
     return [nx1, ny1, nx2, ny2]
 
 
+def _format_native_blocks(raw_blocks: list[dict], start_block_idx: int) -> list[dict]:
+    blocks: list[dict] = []
+    idx = start_block_idx
+    for item in raw_blocks:
+        text = str(item.get("text", "")).strip()
+        if not text:
+            continue
+        bbox = item.get("bbox", [0.0, 0.0, 0.0, 0.0])
+        blocks.append(
+            {
+                "id": f"b{idx}",
+                "text": text,
+                "bbox": [round(max(0.0, min(1.0, float(v))), 4) for v in bbox],
+                "conf": round(max(0.0, min(1.0, float(item.get("conf", 0.9)))), 4),
+            }
+        )
+        idx += 1
+    return blocks
+
+
+def _overlaps_existing(candidate_bbox: list[float], existing: list[dict]) -> bool:
+    cx = (candidate_bbox[0] + candidate_bbox[2]) / 2.0
+    cy = (candidate_bbox[1] + candidate_bbox[3]) / 2.0
+    for blk in existing:
+        nb = blk["bbox"]
+        x_ok = nb[0] - 0.02 <= cx <= nb[2] + 0.02
+        y_ok = nb[1] - 0.015 <= cy <= nb[3] + 0.015
+        if x_ok and y_ok:
+            return True
+    return False
+
+
+def _run_rapidocr_blocks(png_bytes: bytes, width_px: int, height_px: int) -> list[dict]:
+    engine = _get_rapidocr()
+    with Image.open(BytesIO(png_bytes)) as img:
+        rgb = np.array(img.convert("RGB"))
+    result, _ = engine(rgb)
+    if not result:
+        return []
+    raw_blocks: list[dict] = []
+    for item in result:
+        poly, text, conf = item[0], str(item[1]).strip(), float(item[2])
+        if not text:
+            continue
+        raw_blocks.append(
+            {
+                "text": text,
+                "bbox": normalize_bbox(poly, width_px, height_px),
+                "conf": round(max(0.0, min(1.0, conf)), 4),
+            }
+        )
+    return raw_blocks
+
+
 def run_ocr_on_page(
     png_bytes: bytes,
     width_px: int,
@@ -54,56 +108,45 @@ def run_ocr_on_page(
     *,
     start_block_idx: int = 1,
     fallback_blocks: list[dict] | None = None,
+    has_images: bool = False,
 ) -> tuple[list[dict], str]:
-    """Run RapidOCR on a rendered page PNG and return normalized `b1, b2...` text blocks."""
+    """Run hybrid OCR (PyMuPDF vector lines + RapidOCR on scans/images) -> [0..1] blocks."""
     settings = get_settings()
     backend = settings.ocr_backend.lower()
+    native_raw = [b for b in (fallback_blocks or []) if str(b.get("text", "")).strip()]
 
+    # Pure digital PDF pages (embedded text layer, no embedded raster scans) preserve exact
+    # diacritics, spaces, and wide table rows without DBNet dropping sparse horizontal lines.
+    if backend == "auto" and native_raw and not has_images:
+        native_chars = sum(len(str(b["text"])) for b in native_raw)
+        if native_chars >= 20:
+            return _format_native_blocks(native_raw, start_block_idx), "pymupdf_native"
+
+    ocr_raw: list[dict] = []
     if backend in {"auto", "rapidocr"}:
         try:
-            engine = _get_rapidocr()
-            with Image.open(BytesIO(png_bytes)) as img:
-                rgb = np.array(img.convert("RGB"))
-            result, _ = engine(rgb)
-            if result:
-                blocks: list[dict] = []
-                idx = start_block_idx
-                for item in result:
-                    poly, text, conf = item[0], str(item[1]).strip(), float(item[2])
-                    if not text:
-                        continue
-                    blocks.append(
-                        {
-                            "id": f"b{idx}",
-                            "text": text,
-                            "bbox": normalize_bbox(poly, width_px, height_px),
-                            "conf": round(max(0.0, min(1.0, conf)), 4),
-                        }
-                    )
-                    idx += 1
-                if blocks:
-                    return blocks, "rapidocr"
+            ocr_raw = _run_rapidocr_blocks(png_bytes, width_px, height_px)
         except Exception:
             if backend == "rapidocr":
                 raise
 
-    if fallback_blocks:
-        blocks = []
-        idx = start_block_idx
-        for item in fallback_blocks:
-            text = str(item.get("text", "")).strip()
-            if not text:
-                continue
-            bbox = item.get("bbox", [0.0, 0.0, 0.0, 0.0])
-            blocks.append(
-                {
-                    "id": f"b{idx}",
-                    "text": text,
-                    "bbox": [round(max(0.0, min(1.0, float(v))), 4) for v in bbox],
-                    "conf": round(max(0.0, min(1.0, float(item.get("conf", 0.9)))), 4),
-                }
-            )
-            idx += 1
-        return blocks, "pymupdf_native"
+    if backend == "rapidocr":
+        if ocr_raw:
+            return _format_native_blocks(ocr_raw, start_block_idx), "rapidocr"
+        if native_raw:
+            return _format_native_blocks(native_raw, start_block_idx), "pymupdf_native"
+        return [], "empty"
 
+    if native_raw and ocr_raw:
+        merged = list(native_raw)
+        for cand in ocr_raw:
+            if not _overlaps_existing(cand["bbox"], merged):
+                merged.append(cand)
+        merged.sort(key=lambda b: (round(b["bbox"][1], 2), b["bbox"][0]))
+        return _format_native_blocks(merged, start_block_idx), "hybrid_pymupdf_rapidocr"
+
+    if ocr_raw:
+        return _format_native_blocks(ocr_raw, start_block_idx), "rapidocr"
+    if native_raw:
+        return _format_native_blocks(native_raw, start_block_idx), "pymupdf_native"
     return [], "empty"

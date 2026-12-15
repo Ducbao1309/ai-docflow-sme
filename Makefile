@@ -6,6 +6,9 @@ api:
 worker:
 	cd apps/worker && arq docflow_worker.main.WorkerSettings
 
+web:
+	cd apps/web && npm run dev
+
 test:
 	pytest -v
 

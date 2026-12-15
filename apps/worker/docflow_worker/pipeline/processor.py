@@ -19,6 +19,7 @@ from docflow_core.metrics import (
     WORKER_RETRIES_TOTAL,
 )
 from docflow_core.models import Document, DocumentPage, ExtractedField, Tenant
+from docflow_core.rules import evaluate_document_rules
 from docflow_core.session import get_session_factory, init_db
 from docflow_core.storage import get_storage
 from docflow_worker.pipeline.aegis_extractor import extract_structured_fields
@@ -74,6 +75,7 @@ async def _run_single_attempt(document_id: str) -> None:
                 page.height_px,
                 start_block_idx=next_block_idx,
                 fallback_blocks=page.native_blocks,
+                has_images=page.has_images,
             )
             next_block_idx += len(blocks)
 
@@ -126,8 +128,17 @@ async def _run_single_attempt(document_id: str) -> None:
             confidence_threshold=settings.confidence_threshold,
         )
 
+        rule_report = evaluate_document_rules(
+            [
+                {"field_key": rec.field_key, "field_value": rec.field_value}
+                for rec in grounded_records
+            ]
+        )
+
         doc.page_count = len(rendered_pages)
         doc.status = final_status
+        doc.rule_status = rule_report["status"]
+        doc.rule_issues = rule_report["issues"]
         doc.ai_provider = outcome.provider[:40]
         doc.ai_cost_usd = outcome.cost_usd
         doc.error_message = None

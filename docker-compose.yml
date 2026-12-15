@@ -98,6 +98,20 @@ services:
       minio:
         condition: service_healthy
 
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8003
+    container_name: docflow-web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8003
+    ports:
+      - "3004:3000"
+    depends_on:
+      - api
+
 volumes:
   docflow_postgres_data:
   docflow_redis_data:
