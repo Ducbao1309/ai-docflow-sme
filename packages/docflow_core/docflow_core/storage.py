@@ -1,6 +1,8 @@
 """MinIO S3-compatible object storage with seamless local-disk dev fallback."""
 
 import asyncio
+import socket
+import time
 from io import BytesIO
 from pathlib import Path
 
@@ -16,6 +18,28 @@ class ObjectStorage:
         self._settings = get_settings()
         self._minio_client: Minio | None = None
         self._bucket_verified = False
+        self._minio_skip_until = 0.0
+
+    def _parse_minio_host_port(self) -> tuple[str, int]:
+        raw = self._settings.minio_endpoint.strip()
+        if "://" in raw:
+            raw = raw.split("://", 1)[1]
+        raw = raw.split("/", 1)[0]
+        if ":" in raw:
+            host, port_str = raw.rsplit(":", 1)
+            return host, int(port_str)
+        return raw, 443 if self._settings.minio_secure else 80
+
+    def _is_minio_reachable_sync(self) -> bool:
+        if time.monotonic() < self._minio_skip_until:
+            return False
+        host, port = self._parse_minio_host_port()
+        try:
+            with socket.create_connection((host, port), timeout=0.4):
+                return True
+        except OSError:
+            self._minio_skip_until = time.monotonic() + 30.0
+            return False
 
     def _safe_local_path(self, key: str) -> Path:
         root = Path(self._settings.local_storage_dir).resolve()
@@ -67,12 +91,16 @@ class ObjectStorage:
     ) -> str:
         """Store bytes under `key` in MinIO (or local fallback in dev/auto mode)."""
         backend = self._settings.storage_backend.lower()
-        if backend in {"minio", "auto"}:
+        use_minio = backend == "minio" or (
+            backend == "auto" and await asyncio.to_thread(self._is_minio_reachable_sync)
+        )
+        if use_minio:
             try:
                 return await asyncio.to_thread(self._put_minio_sync, key, data, content_type)
             except Exception:
                 if backend == "minio":
                     raise
+                self._minio_skip_until = time.monotonic() + 30.0
 
         path = self._safe_local_path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,12 +117,15 @@ class ObjectStorage:
         if backend == "auto" and local_path.exists():
             return await asyncio.to_thread(local_path.read_bytes)
 
-        try:
-            return await asyncio.to_thread(self._get_minio_sync, key)
-        except Exception:
-            if backend == "minio":
-                raise
-            return await asyncio.to_thread(local_path.read_bytes)
+        if backend == "minio" or await asyncio.to_thread(self._is_minio_reachable_sync):
+            try:
+                return await asyncio.to_thread(self._get_minio_sync, key)
+            except Exception:
+                if backend == "minio":
+                    raise
+                self._minio_skip_until = time.monotonic() + 30.0
+
+        return await asyncio.to_thread(local_path.read_bytes)
 
 
 _storage_singleton: ObjectStorage | None = None
