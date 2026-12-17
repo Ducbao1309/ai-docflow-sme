@@ -96,8 +96,8 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1001
-        fsGroup: 1001
+        runAsUser: 10001
+        fsGroup: 10001
       containers:
         - name: docflow-web
           image: docflow-web:0.1.0
