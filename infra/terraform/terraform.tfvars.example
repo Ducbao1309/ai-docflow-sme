@@ -1,0 +1,6 @@
+deployment_mode     = "local_k3s"
+namespace           = "docflow"
+kubeconfig_path     = "~/.kube/config"
+vps_admin_cidr      = "203.0.113.10/32"
+worker_max_replicas = 4
+domain_name         = "docflow.local"

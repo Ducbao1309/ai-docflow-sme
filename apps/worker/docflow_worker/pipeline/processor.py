@@ -19,6 +19,7 @@ from docflow_core.metrics import (
     WORKER_RETRIES_TOTAL,
 )
 from docflow_core.models import Document, DocumentPage, ExtractedField, Tenant
+from docflow_core.quota import refund_pages_atomic
 from docflow_core.rules import evaluate_document_rules
 from docflow_core.session import get_session_factory, init_db
 from docflow_core.storage import get_storage
@@ -212,6 +213,9 @@ async def process_document(
                 doc.status = "FAILED"
                 doc.error_message = last_error
                 doc.completed_at = datetime.now(UTC)
+                if doc.reserved_pages > 0:
+                    await refund_pages_atomic(db, doc.tenant_id, doc.reserved_pages)
+                    doc.reserved_pages = 0
                 await db.commit()
         EXTRACTIONS_TOTAL.labels(doc_type=doc_type, status="FAILED").inc()
         return "FAILED"

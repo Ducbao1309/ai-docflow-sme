@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     ocr_backend: str = "auto"  # auto | rapidocr | synthetic_fallback
     webhook_target_url: str = ""
     webhook_hmac_secret: str = "docflow_webhook_secret_dev"
+    default_free_page_quota: int = 50
+    pro_page_quota: int = 2000
+    enterprise_page_quota: int = 20000
+    stripe_webhook_secret: str = "whsec_docflow_sandbox_dev"
+    payos_checksum_key: str = "payos_checksum_docflow_sandbox_dev"
+    billing_sandbox_enabled: bool = True
+    aegisgate_admin_key: str = ""
 
     cors_origins: list[str] = [
         "http://localhost:3004",

@@ -15,3 +15,8 @@ build/
 .ruff_cache/
 tmp_storage/
 *.tsbuildinfo
+.terraform/
+*.tfstate
+*.tfstate.*
+infra/terraform/.generated-firewall-policy.json
+infra/k3s/01-config-secret.yaml

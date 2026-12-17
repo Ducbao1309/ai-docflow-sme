@@ -12,7 +12,14 @@ import {
   GitCompareArrows,
   RefreshCw,
 } from "lucide-react";
-import { API_URL, apiFetch, DocumentItem, ReconciliationItem } from "@/lib/api";
+import {
+  API_URL,
+  apiFetch,
+  DocumentItem,
+  getSavedTenantSlug,
+  ReconciliationItem,
+  setSavedTenantSlug,
+} from "@/lib/api";
 
 function statusBadge(status: string) {
   if (status === "APPROVED") return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
@@ -67,6 +74,7 @@ export default function DocumentsHomePage() {
   }
 
   useEffect(() => {
+    setTenantSlug(getSavedTenantSlug());
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -76,6 +84,7 @@ export default function DocumentsHomePage() {
     if (!file) return;
     setUploading(true);
     setError(null);
+    setSavedTenantSlug(tenantSlug);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -86,9 +95,11 @@ export default function DocumentsHomePage() {
         method: "POST",
         body: form,
       });
+      window.dispatchEvent(new Event("docflow-billing-updated"));
       await loadAll();
       router.push(`/documents/${res.document.id}`);
     } catch (err) {
+      window.dispatchEvent(new Event("docflow-billing-updated"));
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
@@ -138,8 +149,16 @@ export default function DocumentsHomePage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
-          {error}
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200 flex flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          {(error.includes("402") || error.includes("QUOTA_EXCEEDED")) && (
+            <Link
+              href="/billing"
+              className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+            >
+              Upgrade Plan &rarr; /billing
+            </Link>
+          )}
         </div>
       )}
 
@@ -176,7 +195,10 @@ export default function DocumentsHomePage() {
             <input
               type="text"
               value={tenantSlug}
-              onChange={(e) => setTenantSlug(e.target.value)}
+              onChange={(e) => {
+                setTenantSlug(e.target.value);
+                setSavedTenantSlug(e.target.value);
+              }}
               placeholder="Tenant slug"
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
             />

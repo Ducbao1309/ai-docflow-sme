@@ -118,6 +118,75 @@ export interface ReconciliationItem {
   created_at: string;
 }
 
+export interface BillingPlan {
+  code: string;
+  name: string;
+  monthly_page_quota: number;
+  price_vnd: number;
+  price_usd: number;
+  aegis_rpm_limit: number;
+  aegis_daily_budget_usd: number;
+}
+
+export interface PaymentEventItem {
+  id: string;
+  tenant_id: string;
+  provider: string;
+  external_event_id: string;
+  target_plan: string;
+  amount: number;
+  currency: string;
+  status: string;
+  processed_at: string;
+}
+
+export interface BillingStatusResponse {
+  tenant: {
+    id: string;
+    slug: string;
+    name: string;
+    plan: string;
+    pages_used_this_month: number;
+    monthly_page_quota: number;
+    usage_pct: number;
+    aegis_key_id: string;
+  };
+  subscription: {
+    plan: string;
+    monthly_page_quota: number;
+    status: string;
+    current_period_end: string;
+  };
+  plans: BillingPlan[];
+  payment_events: PaymentEventItem[];
+}
+
+export interface CheckoutResponse {
+  checkout_id: string;
+  provider: string;
+  tenant_id: string;
+  tenant_slug: string;
+  target_plan: string;
+  amount: number;
+  currency: string;
+  checkout_url: string;
+  sandbox_webhook_raw_body?: string;
+  sandbox_signature_header?: string;
+  sandbox_signature_value?: string;
+}
+
+export function getSavedTenantSlug(): string {
+  if (typeof window === "undefined") return "saigon-sme";
+  return window.localStorage.getItem("docflow_tenant_slug") || "saigon-sme";
+}
+
+export function setSavedTenantSlug(slug: string): void {
+  if (typeof window === "undefined") return;
+  const clean = slug.trim().toLowerCase() || "saigon-sme";
+  window.localStorage.setItem("docflow_tenant_slug", clean);
+  window.dispatchEvent(new Event("docflow-billing-updated"));
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
   const res = await fetch(`${API_URL}${path}`, {

@@ -1,7 +1,7 @@
 """SQLAlchemy async ORM models: tenants, documents, document_pages, and extracted_fields."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import (
     JSON,
@@ -21,6 +21,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def _default_period_end() -> datetime:
+    return datetime.now(UTC) + timedelta(days=30)
 
 
 def _uuid() -> str:
@@ -43,10 +47,19 @@ class Tenant(Base):
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
     aegis_virtual_key: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    aegis_key_id: Mapped[str] = mapped_column(String(80), default="", nullable=False)
     plan: Mapped[str] = mapped_column(String(24), default="free", nullable=False)
+    pages_used_this_month: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    monthly_page_quota: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     documents: Mapped[list["Document"]] = relationship(
+        back_populates="tenant", cascade="all, delete-orphan"
+    )
+    subscription: Mapped["Subscription | None"] = relationship(
+        back_populates="tenant", uselist=False, cascade="all, delete-orphan"
+    )
+    payment_events: Mapped[list["PaymentEvent"]] = relationship(
         back_populates="tenant", cascade="all, delete-orphan"
     )
 
@@ -71,6 +84,7 @@ class Document(Base):
     file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     storage_key: Mapped[str] = mapped_column(String(300), nullable=False)
     page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    reserved_pages: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(
         String(24), default="UPLOADED", nullable=False, index=True
     )  # UPLOADED | PROCESSING | EXTRACTED | NEEDS_REVIEW | APPROVED | FAILED
@@ -193,3 +207,51 @@ class Reconciliation(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, index=True
     )
+
+
+class Subscription(Base):
+    """Per-tenant subscription plan, monthly page quota, and billing period state."""
+
+    __tablename__ = "subscriptions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    plan: Mapped[str] = mapped_column(String(24), default="free", nullable=False)
+    monthly_page_quota: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), default="active", nullable=False
+    )  # active | past_due | canceled
+    current_period_end: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_default_period_end, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+    tenant: Mapped[Tenant] = relationship(back_populates="subscription")
+
+
+class PaymentEvent(Base):
+    """Idempotent webhook ledger keyed by unique external_event_id."""
+
+    __tablename__ = "payment_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(24), nullable=False)  # payos | stripe
+    external_event_id: Mapped[str] = mapped_column(
+        String(120), unique=True, nullable=False, index=True
+    )
+    target_plan: Mapped[str] = mapped_column(String(24), default="pro", nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    currency: Mapped[str] = mapped_column(String(12), default="VND", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="PROCESSED", nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, index=True
+    )
+
+    tenant: Mapped[Tenant] = relationship(back_populates="payment_events")

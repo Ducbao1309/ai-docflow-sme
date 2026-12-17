@@ -4,6 +4,7 @@ import hashlib
 import uuid
 from pathlib import Path
 
+import pymupdf
 from fastapi import (
     APIRouter,
     Depends,
@@ -17,6 +18,7 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docflow_api.services.enqueue import enqueue_document_job
@@ -29,8 +31,10 @@ from docflow_core.models import (
     DocumentPage,
     ExtractedField,
     Reconciliation,
+    Subscription,
     Tenant,
 )
+from docflow_core.quota import get_plan_spec, reserve_pages_atomic
 from docflow_core.rules import evaluate_document_rules
 from docflow_core.session import get_db
 from docflow_core.storage import get_storage
@@ -137,14 +141,43 @@ async def _get_or_create_tenant(db: AsyncSession, tenant_slug: str) -> Tenant:
         await db.execute(select(Tenant).where(Tenant.slug == clean_slug))
     ).scalar_one_or_none()
     if tenant is None:
+        free_spec = get_plan_spec("free")
         tenant = Tenant(
             name=clean_slug.replace("-", " ").title(),
             slug=clean_slug,
             aegis_virtual_key=settings.aegisgate_api_key,
+            plan=free_spec.code,
+            monthly_page_quota=free_spec.monthly_page_quota,
         )
-        db.add(tenant)
-        await db.flush()
+        try:
+            db.add(tenant)
+            await db.flush()
+            db.add(
+                Subscription(
+                    tenant_id=tenant.id,
+                    plan=free_spec.code,
+                    monthly_page_quota=free_spec.monthly_page_quota,
+                    status="active",
+                )
+            )
+            await db.commit()
+            await db.refresh(tenant)
+        except IntegrityError:
+            await db.rollback()
+            tenant = (
+                await db.execute(select(Tenant).where(Tenant.slug == clean_slug))
+            ).scalar_one()
     return tenant
+
+
+def _estimate_page_count(raw_bytes: bytes, ext: str) -> int:
+    if ext != ".pdf":
+        return 1
+    try:
+        with pymupdf.open(stream=raw_bytes, filetype="pdf") as pdf:
+            return max(1, len(pdf))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid PDF document: {exc}") from exc
 
 
 @router.post("/upload", status_code=status.HTTP_202_ACCEPTED)
@@ -200,14 +233,36 @@ async def upload_document(
             "document": _serialize_document(existing, tenant.slug),
         }
 
+    est_pages = _estimate_page_count(raw_bytes, ext)
+    reserved_ok, used_after = await reserve_pages_atomic(db, tenant.id, est_pages)
+    if not reserved_ok:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail={
+                "code": "QUOTA_EXCEEDED",
+                "message": (
+                    f"Monthly page quota exceeded ({used_after}/{tenant.monthly_page_quota} "
+                    f"pages used, upload needs {est_pages}). Upgrade plan at /billing."
+                ),
+                "pages_used_this_month": used_after,
+                "monthly_page_quota": tenant.monthly_page_quota,
+                "required_pages": est_pages,
+                "upgrade_url": "/billing",
+            },
+        )
+
     doc_id = str(uuid.uuid4())
     storage_key = f"raw-docs/{tenant.id}/{doc_id}{ext}"
     storage = get_storage()
-    backend_used = await storage.put_bytes(
-        storage_key,
-        raw_bytes,
-        content_type=file.content_type or "application/octet-stream",
-    )
+    try:
+        backend_used = await storage.put_bytes(
+            storage_key,
+            raw_bytes,
+            content_type=file.content_type or "application/octet-stream",
+        )
+    except Exception:
+        await db.rollback()
+        raise
 
     doc = Document(
         id=doc_id,
@@ -218,6 +273,7 @@ async def upload_document(
         content_type=file.content_type or "application/octet-stream",
         file_size_bytes=len(raw_bytes),
         storage_key=storage_key,
+        reserved_pages=est_pages,
         status="UPLOADED",
     )
     db.add(doc)

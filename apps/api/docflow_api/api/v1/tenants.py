@@ -6,7 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docflow_core.config import get_settings
-from docflow_core.models import Document, Tenant
+from docflow_core.models import Document, Subscription, Tenant
+from docflow_core.quota import get_plan_spec
 from docflow_core.session import get_db
 
 router = APIRouter(prefix="/api/v1/tenants", tags=["Tenants"])
@@ -18,6 +19,7 @@ class TenantUpsertInput(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
     aegis_virtual_key: str | None = Field(default=None, max_length=200)
+    aegis_key_id: str | None = Field(default=None, max_length=80)
     plan: str = Field(default="free", pattern=r"^(free|pro|enterprise)$")
 
 
@@ -36,8 +38,11 @@ def serialize_tenant(tenant: Tenant, docs_count: int = 0) -> dict:
         "name": tenant.name,
         "slug": tenant.slug,
         "plan": tenant.plan,
+        "pages_used_this_month": tenant.pages_used_this_month,
+        "monthly_page_quota": tenant.monthly_page_quota,
         "aegis_key_configured": bool(tenant.aegis_virtual_key),
         "aegis_key_preview": _mask_key(tenant.aegis_virtual_key),
+        "aegis_key_id": tenant.aegis_key_id,
         "documents_count": docs_count,
         "created_at": tenant.created_at.isoformat(),
     }
@@ -50,6 +55,7 @@ async def upsert_tenant(
 ) -> dict:
     """Create or update a tenant and assign its isolated Chặng 1 AegisGate virtual key."""
     settings = get_settings()
+    plan_spec = get_plan_spec(body.plan)
     tenant = (
         await db.execute(select(Tenant).where(Tenant.slug == body.slug))
     ).scalar_one_or_none()
@@ -64,14 +70,28 @@ async def upsert_tenant(
             name=body.name.strip(),
             slug=body.slug.strip(),
             aegis_virtual_key=key_val,
-            plan=body.plan,
+            aegis_key_id=(body.aegis_key_id or "").strip(),
+            plan=plan_spec.code,
+            monthly_page_quota=plan_spec.monthly_page_quota,
         )
         db.add(tenant)
+        await db.flush()
+        db.add(
+            Subscription(
+                tenant_id=tenant.id,
+                plan=plan_spec.code,
+                monthly_page_quota=plan_spec.monthly_page_quota,
+                status="active",
+            )
+        )
     else:
         tenant.name = body.name.strip()
-        tenant.plan = body.plan
+        tenant.plan = plan_spec.code
+        tenant.monthly_page_quota = plan_spec.monthly_page_quota
         if body.aegis_virtual_key is not None:
             tenant.aegis_virtual_key = key_val
+        if body.aegis_key_id is not None:
+            tenant.aegis_key_id = body.aegis_key_id.strip()
 
     await db.commit()
     await db.refresh(tenant)
