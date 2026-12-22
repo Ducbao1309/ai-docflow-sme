@@ -19,6 +19,12 @@ class ExtractionOutcome:
     data: dict
     provider: str
     cost_usd: float
+    saved_usd: float = 0.0
+    latency_ms: float = 0.0
+    cache_status: str = "NONE"
+    pii_redacted: str = "none"
+    request_id: str = ""
+    fallback_used: bool = False
 
 
 def _extract_json_dict(raw_text: str) -> dict:
@@ -232,6 +238,9 @@ async def extract_structured_fields(
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
+                # Prevent L2 semantic cache poisoning across distinct invoices sharing the schema.
+                # Exact re-uploads are already deduplicated upstream by Document.file_sha256.
+                "X-Cache-Bypass": "true",
             },
             json={
                 "model": settings.aegisgate_model,
@@ -248,6 +257,23 @@ async def extract_structured_fields(
     raw_reply = resp.json().get("choices", [{}])[0].get("message", {}).get("content", "")
     parsed = _extract_json_dict(raw_reply)
     validated = schema_cls.model_validate(parsed).model_dump()
-    provider = resp.headers.get("X-Aegis-Provider", "aegisgate")
-    cost_usd = float(resp.headers.get("X-Aegis-Cost-USD", "0") or 0.0)
-    return ExtractionOutcome(data=validated, provider=provider, cost_usd=cost_usd)
+    headers = resp.headers
+    provider = headers.get("X-Aegis-Provider", "aegisgate")
+    cost_usd = float(headers.get("X-Aegis-Cost-USD", "0") or 0.0)
+    saved_usd = float(headers.get("X-Aegis-Saved-USD", "0") or 0.0)
+    latency_ms = float(headers.get("X-Aegis-Latency-MS", "0") or 0.0)
+    cache_status = headers.get("X-Aegis-Cache-Status", "NONE")
+    pii_redacted = headers.get("X-Aegis-PII-Redacted", "none")
+    request_id = headers.get("X-Aegis-Request-Id", "")
+    fallback_used = headers.get("X-Aegis-Fallback-Used", "false").lower() == "true"
+    return ExtractionOutcome(
+        data=validated,
+        provider=provider,
+        cost_usd=cost_usd,
+        saved_usd=saved_usd,
+        latency_ms=latency_ms,
+        cache_status=cache_status,
+        pii_redacted=pii_redacted,
+        request_id=request_id,
+        fallback_used=fallback_used,
+    )

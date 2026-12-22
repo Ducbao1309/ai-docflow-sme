@@ -1,0 +1,591 @@
+{
+  "timestamp_utc": "2026-12-22T19:29:08.257969+00:00",
+  "mode": "live_aegis",
+  "dataset_version": "week10-v1",
+  "documents_evaluated": 31,
+  "total_pages_evaluated": 35,
+  "metrics": {
+    "field_exact_match_scalar_pct": 100.0,
+    "field_exact_match_scalar_ratio": "60/60",
+    "field_exact_match_line_items_pct": 100.0,
+    "field_exact_match_line_items_ratio": "64/64",
+    "field_exact_match_overall_pct": 100.0,
+    "field_exact_match_overall_ratio": "124/124",
+    "reconciliation_tp": 6,
+    "reconciliation_fp": 0,
+    "reconciliation_fn": 0,
+    "reconciliation_recall_pct": 100.0,
+    "reconciliation_precision_pct": 100.0,
+    "reconciliation_f1_pct": 100.0,
+    "clean_pair_fpr_ratio": "0/2",
+    "clean_pair_fpr_pct": 0.0,
+    "needs_review_catch_ratio": "3/6",
+    "needs_review_catch_pct": 50.0,
+    "needs_review_on_degraded_ratio": "3/3",
+    "needs_review_on_degraded_pct": 100.0,
+    "auto_approved_scan_exact_ratio": "9/9",
+    "auto_approved_scan_exact_pct": 100.0,
+    "silent_error_scans_ratio": "0/6",
+    "silent_error_scans_pct": 0.0,
+    "bbox_grounding_ratio": "143/143",
+    "bbox_grounding_pct": 100.0,
+    "pii_redaction_ratio": "8/8",
+    "pii_redaction_pct": 100.0,
+    "avg_wall_ms_per_page_all": 4269.42,
+    "avg_wall_ms_per_page_digital": 3242.85,
+    "avg_wall_ms_per_page_rapidocr_scan": 9231.16,
+    "total_aegis_cost_usd": 0.0105942,
+    "avg_aegis_cost_usd_per_page": 0.00030269,
+    "total_aegis_saved_usd": 0.0,
+    "avg_aegis_latency_ms": 3546.42,
+    "aegis_cache_hits": 0
+  },
+  "group1_digital_details": [
+    {
+      "file": "inv_01_saigon_tech.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "4/4",
+      "wall_latency_ms": 3072.36,
+      "aegis_cost_usd": 0.0003706,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 2288.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_02_cloud_infra.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "4/4",
+      "wall_latency_ms": 2206.3,
+      "aegis_cost_usd": 0.0003631,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 1830.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_03_multi_items.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "8/8",
+      "wall_latency_ms": 7716.2,
+      "aegis_cost_usd": 0.000459,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 7414.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_04_logistics.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "4/4",
+      "wall_latency_ms": 2403.56,
+      "aegis_cost_usd": 0.0003683,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 2068.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_05_consulting.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "4/4",
+      "wall_latency_ms": 8726.71,
+      "aegis_cost_usd": 0.0003683,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 8389.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_06_2pages.pdf",
+      "pages": 2,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "8/8",
+      "wall_latency_ms": 2860.99,
+      "aegis_cost_usd": 0.0004618,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 2487.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_07_3pages.pdf",
+      "pages": 3,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "8/8",
+      "wall_latency_ms": 2616.84,
+      "aegis_cost_usd": 0.0004543,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 2152.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_10_telecom_vn.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "8/8",
+      "wall_latency_ms": 2465.75,
+      "aegis_cost_usd": 0.0004608,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 2145.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_11_saas_usd.pdf",
+      "pages": 1,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "4/4",
+      "wall_latency_ms": 4620.67,
+      "aegis_cost_usd": 0.0003572,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 4237.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    },
+    {
+      "file": "inv_12_factory_2pages.pdf",
+      "pages": 2,
+      "ocr_modes": [
+        "pymupdf_native"
+      ],
+      "status": "EXTRACTED",
+      "rule_status": "PASSED",
+      "scalar_exact": "6/6",
+      "line_item_exact": "12/12",
+      "wall_latency_ms": 8136.88,
+      "aegis_cost_usd": 0.0005579,
+      "aegis_saved_usd": 0.0,
+      "aegis_latency_ms": 7794.0,
+      "cache_status": "MISS",
+      "mismatches": []
+    }
+  ],
+  "group2_hard_scan_details": [
+    {
+      "file": "inv_08_tilted_scan.png",
+      "challenge": "tilted_4.5deg",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 8,
+      "status": "EXTRACTED",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": false,
+      "field_exact": "3/3",
+      "all_exact": true,
+      "wall_latency_ms": 23198.89
+    },
+    {
+      "file": "inv_09_blurry_receipt.png",
+      "challenge": "tilted_-3.2deg_blur_1.8",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 6,
+      "status": "EXTRACTED",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": false,
+      "field_exact": "3/3",
+      "all_exact": true,
+      "wall_latency_ms": 9993.99
+    },
+    {
+      "file": "inv_13_heavy_blur.png",
+      "challenge": "heavy_blur_low_contrast",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 1,
+      "status": "NEEDS_REVIEW",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": true,
+      "field_exact": "0/3",
+      "all_exact": false,
+      "wall_latency_ms": 4108.07
+    },
+    {
+      "file": "inv_14_glare_washout.png",
+      "challenge": "flash_glare_washout",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 8,
+      "status": "NEEDS_REVIEW",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": true,
+      "field_exact": "2/3",
+      "all_exact": false,
+      "wall_latency_ms": 5008.21
+    },
+    {
+      "file": "inv_15_tilted_extreme.png",
+      "challenge": "tilted_-12.5deg_blur_1.9",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 6,
+      "status": "NEEDS_REVIEW",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": true,
+      "field_exact": "3/3",
+      "all_exact": true,
+      "wall_latency_ms": 8602.72
+    },
+    {
+      "file": "inv_16_noisy_thermal.png",
+      "challenge": "faded_thermal_noise_blur",
+      "ocr_modes": [
+        "rapidocr"
+      ],
+      "block_count": 6,
+      "status": "EXTRACTED",
+      "expected_status": "NEEDS_REVIEW",
+      "caught": false,
+      "field_exact": "3/3",
+      "all_exact": true,
+      "wall_latency_ms": 4475.07
+    }
+  ],
+  "group3_reconciliation_details": [
+    {
+      "pair_id": "pair_clean_01",
+      "expected_codes": [],
+      "detected_codes": [],
+      "po_match_status": "MATCHED",
+      "inv_rule_status": "PASSED",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_clean_02",
+      "expected_codes": [],
+      "detected_codes": [],
+      "po_match_status": "MATCHED",
+      "inv_rule_status": "PASSED",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_rigged_unordered",
+      "expected_codes": [
+        "UNORDERED_ITEM"
+      ],
+      "detected_codes": [
+        "UNORDERED_ITEM"
+      ],
+      "po_match_status": "DISCREPANCY",
+      "inv_rule_status": "PASSED",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_rigged_price",
+      "expected_codes": [
+        "PRICE_MISMATCH"
+      ],
+      "detected_codes": [
+        "PRICE_MISMATCH"
+      ],
+      "po_match_status": "DISCREPANCY",
+      "inv_rule_status": "PASSED",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_rigged_qty",
+      "expected_codes": [
+        "QTY_OVERBILLED"
+      ],
+      "detected_codes": [
+        "QTY_OVERBILLED"
+      ],
+      "po_match_status": "DISCREPANCY",
+      "inv_rule_status": "PASSED",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_rigged_math",
+      "expected_codes": [
+        "LINE_ITEM_MATH",
+        "VAT_TOTAL_MATCH"
+      ],
+      "detected_codes": [
+        "LINE_ITEM_MATH",
+        "VAT_TOTAL_MATCH"
+      ],
+      "po_match_status": "MATCHED",
+      "inv_rule_status": "FAILED",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    {
+      "pair_id": "pair_rigged_tax",
+      "expected_codes": [
+        "TAX_ID_MISMATCH"
+      ],
+      "detected_codes": [
+        "TAX_ID_MISMATCH"
+      ],
+      "po_match_status": "DISCREPANCY",
+      "inv_rule_status": "PASSED",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    }
+  ],
+  "group4_pii_details": [
+    {
+      "file": "inv_21_pii_email_phone.pdf",
+      "verifier": "aegisgate_live_header",
+      "expected_types": [
+        "EMAIL",
+        "PHONE"
+      ],
+      "detected_types": [
+        "EMAIL",
+        "PHONE"
+      ],
+      "matched": true
+    },
+    {
+      "file": "inv_22_pii_card_email.pdf",
+      "verifier": "aegisgate_live_header",
+      "expected_types": [
+        "CREDIT_CARD",
+        "EMAIL"
+      ],
+      "detected_types": [
+        "CREDIT_CARD",
+        "EMAIL"
+      ],
+      "matched": true
+    },
+    {
+      "file": "inv_23_pii_cccd_phone.pdf",
+      "verifier": "aegisgate_live_header",
+      "expected_types": [
+        "CCCD",
+        "PHONE"
+      ],
+      "detected_types": [
+        "CCCD",
+        "PHONE"
+      ],
+      "matched": true
+    },
+    {
+      "file": "inv_24_pii_apikey_contract.pdf",
+      "verifier": "aegisgate_live_header",
+      "expected_types": [
+        "API_KEY",
+        "EMAIL"
+      ],
+      "detected_types": [
+        "API_KEY",
+        "EMAIL"
+      ],
+      "matched": true
+    }
+  ],
+  "ab_llm_only_reconciliation": {
+    "tp": 6,
+    "fp": 4,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 60.0,
+    "f1_pct": 75.0,
+    "total_cost_usd": 0.000357,
+    "total_saved_usd": 0.0,
+    "avg_cost_usd_per_pair": 5.1e-05,
+    "avg_aegis_latency_ms_per_pair": 2487.0,
+    "has_bbox_grounding": false,
+    "rows": [
+      {
+        "pair_id": "pair_clean_01",
+        "expected_codes": [],
+        "llm_only_codes": [],
+        "issues": [],
+        "cost_usd": 4.73e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 6354.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_clean_02",
+        "expected_codes": [],
+        "llm_only_codes": [
+          "VAT_TOTAL_MATCH"
+        ],
+        "issues": [
+          "VAT_TOTAL_MATCH"
+        ],
+        "cost_usd": 4.7e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 793.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_rigged_unordered",
+        "expected_codes": [
+          "UNORDERED_ITEM"
+        ],
+        "llm_only_codes": [
+          "UNORDERED_ITEM"
+        ],
+        "issues": [
+          "UNORDERED_ITEM"
+        ],
+        "cost_usd": 5.26e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 900.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_rigged_price",
+        "expected_codes": [
+          "PRICE_MISMATCH"
+        ],
+        "llm_only_codes": [
+          "LINE_ITEM_MATH",
+          "PRICE_MISMATCH",
+          "VAT_TOTAL_MATCH"
+        ],
+        "issues": [
+          "LINE_ITEM_MATH",
+          "PRICE_MISMATCH",
+          "VAT_TOTAL_MATCH"
+        ],
+        "cost_usd": 5.31e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 1754.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_rigged_qty",
+        "expected_codes": [
+          "QTY_OVERBILLED"
+        ],
+        "llm_only_codes": [
+          "QTY_OVERBILLED"
+        ],
+        "issues": [
+          "QTY_OVERBILLED"
+        ],
+        "cost_usd": 4.97e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 5593.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_rigged_math",
+        "expected_codes": [
+          "LINE_ITEM_MATH",
+          "VAT_TOTAL_MATCH"
+        ],
+        "llm_only_codes": [
+          "LINE_ITEM_MATH",
+          "PRICE_MISMATCH",
+          "VAT_TOTAL_MATCH"
+        ],
+        "issues": [
+          "LINE_ITEM_MATH",
+          "PRICE_MISMATCH",
+          "VAT_TOTAL_MATCH"
+        ],
+        "cost_usd": 5.36e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 903.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      },
+      {
+        "pair_id": "pair_rigged_tax",
+        "expected_codes": [
+          "TAX_ID_MISMATCH"
+        ],
+        "llm_only_codes": [
+          "TAX_ID_MISMATCH"
+        ],
+        "issues": [
+          "TAX_ID_MISMATCH"
+        ],
+        "cost_usd": 5.37e-05,
+        "saved_usd": 0.0,
+        "aegis_latency_ms": 1112.0,
+        "cache_status": "MISS",
+        "provider": "gemini",
+        "has_bbox_grounding": false
+      }
+    ]
+  }
+}

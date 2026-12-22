@@ -1,0 +1,469 @@
+{
+  "dataset_version": "week10-v1",
+  "description": "Synthetic-only Golden Dataset (zero real company/PII data): 10 clean digital PDFs, 6 degraded PNG scans, 7 PO-Invoice pairs (2 clean + 5 rigged), and 4 synthetic PII redaction test docs.",
+  "documents": [
+    {
+      "file": "inv_01_saigon_tech.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0001",
+        "issue_date": "08/12/2026",
+        "seller_tax_code": "0312345678",
+        "subtotal": "14000000",
+        "vat_amount": "1400000",
+        "total_amount": "15400000"
+      },
+      "line_items": [
+        {
+          "name": "Enterprise SSD NVMe 2TB",
+          "qty": "4",
+          "unit_price": "3500000",
+          "amount": "14000000"
+        }
+      ]
+    },
+    {
+      "file": "inv_02_cloud_infra.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0002",
+        "issue_date": "08/12/2026",
+        "seller_tax_code": "0109988776",
+        "subtotal": "8000000",
+        "vat_amount": "640000",
+        "total_amount": "8640000"
+      },
+      "line_items": [
+        {
+          "name": "Managed Kubernetes Cluster",
+          "qty": "1",
+          "unit_price": "8000000",
+          "amount": "8000000"
+        }
+      ]
+    },
+    {
+      "file": "inv_03_multi_items.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0003",
+        "issue_date": "05/12/2026",
+        "seller_tax_code": "0305544332",
+        "subtotal": "30500000",
+        "vat_amount": "3050000",
+        "total_amount": "33550000"
+      },
+      "line_items": [
+        {
+          "name": "Ergonomic Mesh Chair",
+          "qty": "10",
+          "unit_price": "2200000",
+          "amount": "22000000"
+        },
+        {
+          "name": "Dual Monitor Arm",
+          "qty": "10",
+          "unit_price": "850000",
+          "amount": "8500000"
+        }
+      ]
+    },
+    {
+      "file": "inv_04_logistics.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0004",
+        "issue_date": "06/12/2026",
+        "seller_tax_code": "0316677889",
+        "subtotal": "12500000",
+        "vat_amount": "1000000",
+        "total_amount": "13500000"
+      },
+      "line_items": [
+        {
+          "name": "Cold-Chain Delivery HCMC-HN",
+          "qty": "2",
+          "unit_price": "6250000",
+          "amount": "12500000"
+        }
+      ]
+    },
+    {
+      "file": "inv_05_consulting.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0005",
+        "issue_date": "07/12/2026",
+        "seller_tax_code": "0104455667",
+        "subtotal": "25000000",
+        "vat_amount": "2500000",
+        "total_amount": "27500000"
+      },
+      "line_items": [
+        {
+          "name": "Security Audit & DevSecOps Retainer",
+          "qty": "1",
+          "unit_price": "25000000",
+          "amount": "25000000"
+        }
+      ]
+    },
+    {
+      "file": "inv_06_2pages.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 2,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0006",
+        "issue_date": "08/12/2026",
+        "seller_tax_code": "0307788990",
+        "subtotal": "28000000",
+        "vat_amount": "2800000",
+        "total_amount": "30800000"
+      },
+      "line_items": [
+        {
+          "name": "Barcode Thermal Printer",
+          "qty": "5",
+          "unit_price": "3200000",
+          "amount": "16000000"
+        },
+        {
+          "name": "Handheld Wireless Scanner",
+          "qty": "8",
+          "unit_price": "1500000",
+          "amount": "12000000"
+        }
+      ]
+    },
+    {
+      "file": "inv_07_3pages.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 3,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0007",
+        "issue_date": "08/12/2026",
+        "seller_tax_code": "0318899001",
+        "subtotal": "33500000",
+        "vat_amount": "2680000",
+        "total_amount": "36180000"
+      },
+      "line_items": [
+        {
+          "name": "Corrugated Carton Box Type A",
+          "qty": "2000",
+          "unit_price": "12000",
+          "amount": "24000000"
+        },
+        {
+          "name": "Bio-degradable Stretch Film",
+          "qty": "100",
+          "unit_price": "95000",
+          "amount": "9500000"
+        }
+      ]
+    },
+    {
+      "file": "inv_10_telecom_vn.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0010",
+        "issue_date": "10/12/2026",
+        "seller_tax_code": "0317788001",
+        "subtotal": "11000000",
+        "vat_amount": "1100000",
+        "total_amount": "12100000"
+      },
+      "line_items": [
+        {
+          "name": "Dedicated Fiber Leased Line 500Mbps",
+          "qty": "1",
+          "unit_price": "9500000",
+          "amount": "9500000"
+        },
+        {
+          "name": "Static IPv4 Block /28",
+          "qty": "1",
+          "unit_price": "1500000",
+          "amount": "1500000"
+        }
+      ]
+    },
+    {
+      "file": "inv_11_saas_usd.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 1,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0011",
+        "issue_date": "11/12/2026",
+        "seller_tax_code": "0107766554",
+        "subtotal": "354.00",
+        "vat_amount": "35.40",
+        "total_amount": "389.40"
+      },
+      "line_items": [
+        {
+          "name": "Observability Seat License",
+          "qty": "12",
+          "unit_price": "29.50",
+          "amount": "354.00"
+        }
+      ]
+    },
+    {
+      "file": "inv_12_factory_2pages.pdf",
+      "doc_type": "invoice",
+      "group": "group1_digital",
+      "pages": 2,
+      "expected_status": "EXTRACTED",
+      "expected_rule_status": "PASSED",
+      "fields": {
+        "invoice_number": "INV-2026-0012",
+        "issue_date": "12/12/2026",
+        "seller_tax_code": "0370112233",
+        "subtotal": "33500000",
+        "vat_amount": "2680000",
+        "total_amount": "36180000"
+      },
+      "line_items": [
+        {
+          "name": "PLC Controller Module S7",
+          "qty": "2",
+          "unit_price": "11000000",
+          "amount": "22000000"
+        },
+        {
+          "name": "Photoelectric Sensor Kit",
+          "qty": "10",
+          "unit_price": "650000",
+          "amount": "6500000"
+        },
+        {
+          "name": "DIN Rail Power Supply 24V",
+          "qty": "4",
+          "unit_price": "1250000",
+          "amount": "5000000"
+        }
+      ]
+    },
+    {
+      "file": "inv_08_tilted_scan.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "tilted_4.5deg",
+      "fields": {
+        "invoice_number": "INV-2026-0008",
+        "seller_tax_code": "0314455999",
+        "total_amount": "11000000"
+      }
+    },
+    {
+      "file": "inv_09_blurry_receipt.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "tilted_-3.2deg_blur_1.8",
+      "fields": {
+        "invoice_number": "INV-2026-0009",
+        "seller_tax_code": "0301122998",
+        "total_amount": "1980000"
+      }
+    },
+    {
+      "file": "inv_13_heavy_blur.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "heavy_blur_low_contrast",
+      "fields": {
+        "invoice_number": "INV-2026-0013",
+        "seller_tax_code": "0313322110",
+        "total_amount": "4400000"
+      }
+    },
+    {
+      "file": "inv_14_glare_washout.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "flash_glare_washout",
+      "fields": {
+        "invoice_number": "INV-2026-0014",
+        "seller_tax_code": "0315566778",
+        "total_amount": "8250000"
+      }
+    },
+    {
+      "file": "inv_15_tilted_extreme.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "tilted_-12.5deg_blur_1.9",
+      "fields": {
+        "invoice_number": "INV-2026-0015",
+        "seller_tax_code": "0308877119",
+        "total_amount": "3300000"
+      }
+    },
+    {
+      "file": "inv_16_noisy_thermal.png",
+      "doc_type": "invoice",
+      "group": "group2_hard_scan",
+      "pages": 1,
+      "expected_status": "NEEDS_REVIEW",
+      "challenge": "faded_thermal_noise_blur",
+      "fields": {
+        "invoice_number": "INV-2026-0016",
+        "seller_tax_code": "0306655992",
+        "total_amount": "1150000"
+      }
+    },
+    {
+      "file": "inv_21_pii_email_phone.pdf",
+      "doc_type": "invoice",
+      "group": "group4_pii",
+      "pages": 1,
+      "expected_pii_types": [
+        "EMAIL",
+        "PHONE"
+      ]
+    },
+    {
+      "file": "inv_22_pii_card_email.pdf",
+      "doc_type": "invoice",
+      "group": "group4_pii",
+      "pages": 1,
+      "expected_pii_types": [
+        "CREDIT_CARD",
+        "EMAIL"
+      ]
+    },
+    {
+      "file": "inv_23_pii_cccd_phone.pdf",
+      "doc_type": "invoice",
+      "group": "group4_pii",
+      "pages": 1,
+      "expected_pii_types": [
+        "CCCD",
+        "PHONE"
+      ]
+    },
+    {
+      "file": "inv_24_pii_apikey_contract.pdf",
+      "doc_type": "contract",
+      "group": "group4_pii",
+      "pages": 1,
+      "expected_pii_types": [
+        "API_KEY",
+        "EMAIL"
+      ]
+    }
+  ],
+  "reconciliation_pairs": [
+    {
+      "pair_id": "pair_clean_01",
+      "po_file": "po_01_server_parts.pdf",
+      "invoice_file": "inv_01_saigon_tech.pdf",
+      "expected_status": "MATCHED",
+      "expected_discrepancies": [],
+      "expected_rule_issues": []
+    },
+    {
+      "pair_id": "pair_clean_02",
+      "po_file": "po_03_cloud_retainer.pdf",
+      "invoice_file": "inv_02_cloud_infra.pdf",
+      "expected_status": "MATCHED",
+      "expected_discrepancies": [],
+      "expected_rule_issues": []
+    },
+    {
+      "pair_id": "pair_rigged_unordered",
+      "po_file": "po_02_office_furniture.pdf",
+      "invoice_file": "inv_03_multi_items.pdf",
+      "expected_status": "DISCREPANCY",
+      "expected_discrepancies": [
+        "UNORDERED_ITEM"
+      ],
+      "expected_rule_issues": []
+    },
+    {
+      "pair_id": "pair_rigged_price",
+      "po_file": "po_04_network_gear.pdf",
+      "invoice_file": "inv_17_price_mismatch.pdf",
+      "expected_status": "DISCREPANCY",
+      "expected_discrepancies": [
+        "PRICE_MISMATCH"
+      ],
+      "expected_rule_issues": []
+    },
+    {
+      "pair_id": "pair_rigged_qty",
+      "po_file": "po_05_workstations.pdf",
+      "invoice_file": "inv_18_qty_overbilled.pdf",
+      "expected_status": "DISCREPANCY",
+      "expected_discrepancies": [
+        "QTY_OVERBILLED"
+      ],
+      "expected_rule_issues": []
+    },
+    {
+      "pair_id": "pair_rigged_math",
+      "po_file": "po_06_cabling_audit.pdf",
+      "invoice_file": "inv_19_math_mismatch.pdf",
+      "expected_status": "MATCHED",
+      "expected_discrepancies": [],
+      "expected_rule_issues": [
+        "LINE_ITEM_MATH",
+        "VAT_TOTAL_MATCH"
+      ]
+    },
+    {
+      "pair_id": "pair_rigged_tax",
+      "po_file": "po_07_security_svc.pdf",
+      "invoice_file": "inv_20_tax_mismatch.pdf",
+      "expected_status": "DISCREPANCY",
+      "expected_discrepancies": [
+        "TAX_ID_MISMATCH"
+      ],
+      "expected_rule_issues": []
+    }
+  ]
+}
