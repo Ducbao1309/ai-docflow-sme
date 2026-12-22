@@ -109,7 +109,7 @@ export default function ReconciliationsListPage() {
           </select>
         </div>
         <div className="flex-1 min-w-[220px]">
-          <label className="block text-xs text-slate-400 mb-1">Invoice (Hóa đơn)</label>
+          <label className="block text-xs text-slate-400 mb-1">Invoice</label>
           <select
             value={invId}
             onChange={(e) => setInvId(e.target.value)}

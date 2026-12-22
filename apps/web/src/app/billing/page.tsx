@@ -171,7 +171,7 @@ export default function BillingPage() {
             </div>
             <div className="text-right">
               <div className="text-sm font-semibold">
-                Đã dùng {used} / {quota} trang tháng này ({pct}%)
+                {used} / {quota} pages used this month ({pct}%)
               </div>
               <div className="text-xs text-slate-400 mt-0.5">
                 Period ends: {new Date(billing.subscription.current_period_end).toLocaleDateString()}

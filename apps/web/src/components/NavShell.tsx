@@ -19,6 +19,7 @@ const NAV_ITEMS = [
 export function NavShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
+  const [apiState, setApiState] = useState<"checking" | "online" | "offline">("checking");
 
   useEffect(() => {
     let active = true;
@@ -28,9 +29,12 @@ export function NavShell({ children }: { children: React.ReactNode }) {
         const data = await apiFetch<BillingStatusResponse>(
           `/api/v1/billing/status?tenant_slug=${encodeURIComponent(slug)}`
         );
-        if (active) setBilling(data);
+        if (active) {
+          setBilling(data);
+          setApiState("online");
+        }
       } catch {
-        // Ignore transient offline API state in header widget
+        if (active) setApiState("offline");
       }
     }
     loadQuota();
@@ -105,12 +109,12 @@ export function NavShell({ children }: { children: React.ReactNode }) {
           {billing && (
             <Link
               href="/billing"
-              title="Xem gói cước & nâng cấp quota"
+              title="View plan & upgrade page quota"
               className={`rounded-lg border px-3 py-1.5 flex flex-col gap-1 min-w-[205px] hover:opacity-90 transition ${pillColor}`}
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
                 <span>
-                  Đã dùng {used} / {quota} trang tháng này
+                  {used} / {quota} pages used
                 </span>
                 <span className="uppercase font-mono text-[10px] opacity-80">
                   {billing.tenant.plan}
@@ -124,11 +128,23 @@ export function NavShell({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
           )}
-          <span className="rounded bg-slate-800 px-2 py-1 font-mono text-slate-300">
-            API :8003
+          <span
+            className={`rounded px-2 py-1 font-mono ${
+              apiState === "online"
+                ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-300"
+                : apiState === "offline"
+                  ? "bg-amber-500/10 border border-amber-500/20 text-amber-300"
+                  : "bg-slate-800 text-slate-300"
+            }`}
+          >
+            {apiState === "online"
+              ? "API Online"
+              : apiState === "offline"
+                ? "API Waking / Offline"
+                : "API Checking..."}
           </span>
           <span className="rounded bg-cyan-500/10 border border-cyan-500/20 px-2 py-1 text-cyan-300">
-            Project 03 / 03 · Week 9
+            Document Automation Suite
           </span>
         </div>
       </header>

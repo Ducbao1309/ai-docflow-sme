@@ -156,7 +156,7 @@ export default function DocumentsHomePage() {
               href="/billing"
               className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300"
             >
-              Upgrade Plan &rarr; /billing
+              Upgrade Plan
             </Link>
           )}
         </div>
@@ -164,7 +164,7 @@ export default function DocumentsHomePage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Total Documents", value: docs.length, sub: "Stored in MinIO / Local" },
+          { label: "Total Documents", value: docs.length, sub: "Cloud / Object Storage" },
           { label: "Needs Review", value: needsReviewCount, sub: "Confidence < 0.85 or missing" },
           { label: "Rule Violations", value: ruleFailedCount, sub: "Decimal math / tax format" },
           { label: "2-Way Matches", value: recs.length, sub: "PO vs Invoice audits" },
@@ -207,7 +207,7 @@ export default function DocumentsHomePage() {
               onChange={(e) => setDocType(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
             >
-              <option value="invoice">Invoice (Hóa đơn)</option>
+              <option value="invoice">Invoice</option>
               <option value="purchase_order">Purchase Order (PO)</option>
               <option value="delivery_note">Delivery Note</option>
               <option value="contract">Contract</option>
@@ -292,7 +292,7 @@ export default function DocumentsHomePage() {
                 <th className="px-4 py-3">Type / Pages</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Rule Engine</th>
-                <th className="px-4 py-3">AegisGate Cost</th>
+                <th className="px-4 py-3">AI Cost</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
