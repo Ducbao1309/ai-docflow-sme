@@ -12,10 +12,11 @@ Architecture: [docs/architecture.md](docs/architecture.md) · Free Deploy Guide 
 
 ## Live Demo (100% Free Tier — `$0` Safe Demo Mode)
 
-> Deploy guide sẵn có tại [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md) (**Render Free** [`render.yaml`](render.yaml) + [`Dockerfile.render`](Dockerfile.render) cho Backend + **Vercel** `apps/web` cho Frontend).
-> - **Frontend (`Vercel`):** *`<https://ai-docflow-sme.vercel.app>` — cập nhật sau khi bạn import Vercel*
-> - **Backend Health (`Render Free`):** *`<https://ai-docflow-sme-api.onrender.com/health>` — cập nhật sau khi tạo Blueprint*
-> - *Lưu ý bản Demo miễn phí:* chạy chế độ **deterministic `$0` API** (không đốt quota Gemini), PDF điện tử chạy chính xác 100% với khung `bbox` thật; Render Free ngủ sau 15 phút (lần mở đầu chờ ~30–60s).
+> Deployed using [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md) (**Render Free** [`render.yaml`](render.yaml) + [`Dockerfile.render`](Dockerfile.render) & **Vercel** `apps/web`).
+> - **Frontend (`Vercel`):** **https://ai-docflow-sme.vercel.app**
+> - **Backend Health (`Render Free`):** **https://ai-docflow-sme-api.onrender.com/health**
+> - **Swagger API Docs:** **https://ai-docflow-sme-api.onrender.com/docs**
+> - *Lưu ý bản Demo miễn phí / Free-tier note:* chạy chế độ **deterministic `$0` API** (không đốt quota Gemini), PDF điện tử chạy chính xác 100% với khung `bbox` thật; Render Free ngủ sau 15 phút (lần mở đầu chờ ~30–60s).
 
 ---
 
