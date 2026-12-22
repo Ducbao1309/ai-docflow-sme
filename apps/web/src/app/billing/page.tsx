@@ -112,17 +112,17 @@ export default function BillingPage() {
   const quota = billing?.tenant.monthly_page_quota ?? 50;
   const pct = billing?.tenant.usage_pct ?? 0;
   const barClass =
-    pct >= 100 ? "bg-rose-500" : pct > 80 ? "bg-amber-400" : "bg-cyan-400";
+    pct >= 100 ? "bg-rose-500" : pct > 80 ? "bg-amber-500" : "bg-blue-600";
 
   return (
-    <div className="space-y-6 max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             Quota &amp; SaaS Billing Control
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Atomic SQL page quota enforcement, PayOS/Stripe idempotent webhook, and AegisGate key sync.
+          <p className="text-sm text-slate-500 mt-1">
+            Atomic SQL page quota enforcement, PayOS/Stripe idempotent webhooks, and automatic gateway limit sync.
           </p>
         </div>
 
@@ -135,12 +135,12 @@ export default function BillingPage() {
               setSavedTenantSlug(e.target.value);
             }}
             placeholder="Tenant slug"
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-mono"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-mono text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
           />
           <button
             onClick={() => loadBilling()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-sm hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Load Tenant
@@ -149,38 +149,38 @@ export default function BillingPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {billing && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="card-elevated rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-xs uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Active Subscription · Tenant{" "}
-                <span className="font-mono text-cyan-300">{billing.tenant.slug}</span>
+                <span className="font-mono text-blue-600">{billing.tenant.slug}</span>
               </div>
-              <div className="mt-1 text-xl font-bold flex items-center gap-3">
+              <div className="mt-1.5 text-2xl font-bold text-slate-900 flex items-center gap-3">
                 <span className="uppercase">{billing.tenant.plan}</span>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs text-emerald-300 font-medium">
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs text-emerald-700 font-semibold">
                   {billing.subscription.status}
                 </span>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-sm font-semibold">
+            <div className="text-right tabular-nums">
+              <div className="text-sm font-semibold text-slate-900">
                 {used} / {quota} pages used this month ({pct}%)
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">
+              <div className="text-xs text-slate-500 mt-0.5">
                 Period ends: {new Date(billing.subscription.current_period_end).toLocaleDateString()}
               </div>
             </div>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+          <div className="h-2.5 w-full rounded-full bg-slate-100 border border-slate-200/70 overflow-hidden">
             <div
-              className={`h-full transition-all ${barClass}`}
+              className={`h-full rounded-full transition-all duration-300 ${barClass}`}
               style={{ width: `${Math.min(100, pct)}%` }}
             />
           </div>
@@ -188,18 +188,18 @@ export default function BillingPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-          <CreditCard className="h-4 w-4 text-cyan-400" />
-          Choose Payment Provider (Sandbox Mode)
+        <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-blue-600" />
+          Payment Provider (Sandbox Mode)
         </div>
-        <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-1 text-xs">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1 text-xs">
           <button
             type="button"
             onClick={() => setProvider("payos")}
-            className={`rounded-md px-3 py-1.5 font-medium transition ${
+            className={`rounded-lg px-3.5 py-1.5 font-semibold transition ${
               provider === "payos"
-                ? "bg-cyan-500 text-slate-950"
-                : "text-slate-300 hover:text-white"
+                ? "bg-white text-blue-700 shadow-sm border border-slate-200/70"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             PayOS Sandbox (VND)
@@ -207,10 +207,10 @@ export default function BillingPage() {
           <button
             type="button"
             onClick={() => setProvider("stripe")}
-            className={`rounded-md px-3 py-1.5 font-medium transition ${
+            className={`rounded-lg px-3.5 py-1.5 font-semibold transition ${
               provider === "stripe"
-                ? "bg-cyan-500 text-slate-950"
-                : "text-slate-300 hover:text-white"
+                ? "bg-white text-blue-700 shadow-sm border border-slate-200/70"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Stripe Test Mode (USD)
@@ -221,43 +221,52 @@ export default function BillingPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {(billing?.plans || []).map((plan) => {
           const isCurrent = billing?.tenant.plan === plan.code;
+          const isPro = plan.code === "pro";
           return (
             <div
               key={plan.code}
-              className={`rounded-xl border p-5 flex flex-col justify-between space-y-5 ${
+              className={`rounded-2xl p-6 flex flex-col justify-between space-y-6 transition ${
                 isCurrent
-                  ? "border-cyan-500/60 bg-cyan-500/5"
-                  : "border-slate-800 bg-slate-900/50"
+                  ? "bg-white border-2 border-blue-600 shadow-md shadow-blue-600/10"
+                  : isPro
+                    ? "card-elevated ring-1 ring-blue-100"
+                    : "card-elevated"
               }`}
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-base font-bold text-slate-100">{plan.name}</span>
-                  {isCurrent && (
-                    <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">
-                      Current
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-base font-bold text-slate-900">{plan.name}</span>
+                  {isCurrent ? (
+                    <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                      Current Plan
                     </span>
-                  )}
+                  ) : isPro ? (
+                    <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                      Recommended
+                    </span>
+                  ) : null}
                 </div>
-                <div className="text-2xl font-bold text-slate-100">
+                <div className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                   {provider === "payos"
                     ? `${plan.price_vnd.toLocaleString("en-US")} VND`
                     : `$${plan.price_usd}/mo`}
                 </div>
-                <ul className="text-xs text-slate-300 space-y-1.5 pt-2">
+                <ul className="text-xs text-slate-600 space-y-2.5 pt-2 border-t border-slate-100">
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                    {plan.monthly_page_quota.toLocaleString("en-US")} trang OCR / tháng
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>{plan.monthly_page_quota.toLocaleString("en-US")} OCR pages / month</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Zap className="h-3.5 w-3.5 text-amber-400" />
-                    AegisGate: {plan.aegis_rpm_limit} RPM · ${plan.aegis_daily_budget_usd}/day
+                    <Zap className="h-4 w-4 text-amber-500 shrink-0" />
+                    <span>
+                      Gateway: {plan.aegis_rpm_limit} RPM · ${plan.aegis_daily_budget_usd}/day
+                    </span>
                   </li>
                 </ul>
               </div>
 
               {plan.code === "free" ? (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/60 py-2 text-center text-xs text-slate-400">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-center text-xs font-semibold text-slate-500">
                   Default Starter Tier
                 </div>
               ) : (
@@ -265,7 +274,11 @@ export default function BillingPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => startCheckout(plan.code as "pro" | "enterprise")}
-                  className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className={`w-full rounded-xl py-2.5 text-sm font-semibold shadow-sm disabled:opacity-50 transition ${
+                    isPro
+                      ? "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-600/20"
+                      : "bg-slate-900 text-white hover:bg-slate-800"
+                  }`}
                 >
                   Upgrade to {plan.name} ({provider.toUpperCase()})
                 </button>
@@ -276,14 +289,14 @@ export default function BillingPage() {
       </div>
 
       {checkout && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 space-y-3">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 space-y-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-bold text-amber-300 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4" />
+              <div className="text-sm font-bold text-amber-900 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-amber-600" />
                 Sandbox Checkout Ready ({checkout.provider.toUpperCase()} · {checkout.checkout_id})
               </div>
-              <div className="text-xs text-slate-300 mt-1 font-mono">
+              <div className="text-xs text-amber-800/80 mt-1 font-mono">
                 Target: {checkout.tenant_slug} &rarr; {checkout.target_plan} · Amount:{" "}
                 {checkout.amount} {checkout.currency} · Header: {checkout.sandbox_signature_header}
               </div>
@@ -294,75 +307,75 @@ export default function BillingPage() {
                 type="button"
                 disabled={busy}
                 onClick={sendSignedWebhook}
-                className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                className="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 shadow-sm"
               >
-                Confirm Paid Webhook (HMAC Signed)
+                Confirm Paid Webhook (HMAC)
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={sendSignedWebhook}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 disabled:opacity-50"
               >
                 <Repeat className="h-3.5 w-3.5" />
-                Replay Same Event (Test Idempotency)
+                Replay Same Event
               </button>
             </div>
           </div>
 
           {webhookResult && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-mono text-emerald-200">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-mono text-emerald-800">
               {webhookResult}
             </div>
           )}
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-        <div className="border-b border-slate-800 px-5 py-3.5 font-semibold text-sm">
+      <div className="card-elevated rounded-2xl overflow-hidden">
+        <div className="border-b border-slate-200/80 px-6 py-4 font-semibold text-[15px] text-slate-900">
           Payment Webhook Ledger (Idempotent Events)
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900 text-xs uppercase text-slate-400">
+            <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/70">
               <tr>
-                <th className="px-4 py-3">Provider</th>
+                <th className="px-6 py-3">Provider</th>
                 <th className="px-4 py-3">External Event ID</th>
                 <th className="px-4 py-3">Plan</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Processed At</th>
+                <th className="px-6 py-3">Processed At</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-slate-100">
               {(billing?.payment_events || []).map((ev) => (
-                <tr key={ev.id} className="hover:bg-slate-800/30">
-                  <td className="px-4 py-2.5 uppercase font-mono text-xs text-cyan-300">
+                <tr key={ev.id} className="hover:bg-slate-50/70">
+                  <td className="px-6 py-3 uppercase font-mono text-xs font-semibold text-blue-600">
                     {ev.provider}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-slate-200">
+                  <td className="px-4 py-3 font-mono text-xs text-slate-800">
                     {ev.external_event_id}
                   </td>
-                  <td className="px-4 py-2.5 uppercase text-xs font-semibold">
+                  <td className="px-4 py-3 uppercase text-xs font-semibold text-slate-700">
                     {ev.target_plan}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-xs">
+                  <td className="px-4 py-3 font-mono text-xs text-slate-900 tabular-nums">
                     {ev.amount.toLocaleString("en-US")} {ev.currency}
                   </td>
-                  <td className="px-4 py-2.5">
-                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">
+                  <td className="px-4 py-3">
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                       {ev.status}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-slate-400">
+                  <td className="px-6 py-3 text-xs text-slate-500">
                     {new Date(ev.processed_at).toLocaleString()}
                   </td>
                 </tr>
               ))}
               {(!billing || billing.payment_events.length === 0) && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                    No billing events recorded yet. Test Sandbox Checkout above.
+                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-slate-500">
+                    No billing events recorded yet. Run a Sandbox Checkout above.
                   </td>
                 </tr>
               )}

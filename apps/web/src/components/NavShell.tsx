@@ -11,8 +11,8 @@ import {
 } from "@/lib/api";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Documents & Upload", icon: FileSpreadsheet },
-  { href: "/reconciliations", label: "PO vs Invoice Match", icon: GitCompareArrows },
+  { href: "/", label: "Documents", icon: FileSpreadsheet },
+  { href: "/reconciliations", label: "PO Matching", icon: GitCompareArrows },
   { href: "/billing", label: "Quota & Billing", icon: CreditCard },
 ];
 
@@ -53,103 +53,112 @@ export function NavShell({ children }: { children: React.ReactNode }) {
     pct >= 100
       ? "bg-rose-500"
       : pct > 80
-        ? "bg-amber-400"
-        : "bg-cyan-400";
+        ? "bg-amber-500"
+        : "bg-blue-600";
   const pillColor =
     pct >= 100
-      ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
+      ? "border-rose-200 bg-rose-50 text-rose-700"
       : pct > 80
-        ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
-        : "border-slate-700 bg-slate-800/80 text-slate-200";
+        ? "border-amber-200 bg-amber-50 text-amber-800"
+        : "border-slate-200 bg-slate-50/90 text-slate-700";
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-              <FileCheck2 className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-semibold tracking-tight text-slate-100 leading-none">
-                AI DocFlow SME
+    <div className="min-h-screen flex flex-col">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+        <div className="max-w-[1600px] mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shadow-blue-600/25">
+                <FileCheck2 className="h-5 w-5" />
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                OCR Grounding · Rule Engine · Split-View Review
-              </div>
-            </div>
-          </Link>
-
-          <nav className="flex items-center gap-1.5">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active =
-                item.href === "/"
-                  ? pathname === "/" || pathname.startsWith("/documents")
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                    active
-                      ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
-          {billing && (
-            <Link
-              href="/billing"
-              title="View plan & upgrade page quota"
-              className={`rounded-lg border px-3 py-1.5 flex flex-col gap-1 min-w-[205px] hover:opacity-90 transition ${pillColor}`}
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
-                <span>
-                  {used} / {quota} pages used
-                </span>
-                <span className="uppercase font-mono text-[10px] opacity-80">
-                  {billing.tenant.plan}
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-900/90 overflow-hidden">
-                <div
-                  className={`h-full transition-all ${barColor}`}
-                  style={{ width: `${Math.min(100, pct)}%` }}
-                />
+              <div>
+                <div className="font-bold tracking-tight text-slate-900 leading-none text-[15px]">
+                  AI DocFlow <span className="text-blue-600">SME</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1 font-medium">
+                  Grounded OCR &amp; Reconciliation
+                </div>
               </div>
             </Link>
-          )}
-          <span
-            className={`rounded px-2 py-1 font-mono ${
-              apiState === "online"
-                ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-300"
+
+            <nav className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1 border border-slate-200/70">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === "/"
+                    ? pathname === "/" || pathname.startsWith("/documents")
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "bg-white text-blue-700 shadow-sm border border-slate-200/70"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="text-xs flex flex-wrap items-center gap-2.5">
+            {billing && (
+              <Link
+                href="/billing"
+                title="View plan & upgrade page quota"
+                className={`rounded-xl border px-3 py-1.5 flex flex-col gap-1 min-w-[195px] hover:border-blue-300 transition ${pillColor}`}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums">
+                  <span>
+                    {used} / {quota} pages used
+                  </span>
+                  <span className="uppercase font-mono text-[10px] tracking-wide px-1.5 py-0.5 rounded bg-white border border-slate-200/80 text-slate-700">
+                    {billing.tenant.plan}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200/90 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                    style={{ width: `${Math.min(100, pct)}%` }}
+                  />
+                </div>
+              </Link>
+            )}
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+                apiState === "online"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  : apiState === "offline"
+                    ? "bg-amber-50 border-amber-200 text-amber-700"
+                    : "bg-slate-100 border-slate-200 text-slate-600"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  apiState === "online"
+                    ? "bg-emerald-500 animate-pulse"
+                    : apiState === "offline"
+                      ? "bg-amber-500"
+                      : "bg-slate-400"
+                }`}
+              />
+              {apiState === "online"
+                ? "API Online"
                 : apiState === "offline"
-                  ? "bg-amber-500/10 border border-amber-500/20 text-amber-300"
-                  : "bg-slate-800 text-slate-300"
-            }`}
-          >
-            {apiState === "online"
-              ? "API Online"
-              : apiState === "offline"
-                ? "API Waking / Offline"
-                : "API Checking..."}
-          </span>
-          <span className="rounded bg-cyan-500/10 border border-cyan-500/20 px-2 py-1 text-cyan-300">
-            Document Automation Suite
-          </span>
+                  ? "API Waking"
+                  : "Connecting..."}
+            </span>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 px-6 py-6 max-w-[1600px] w-full mx-auto">{children}</main>
+      <main className="flex-1 px-6 py-7 max-w-[1600px] w-full mx-auto">{children}</main>
     </div>
   );
 }
