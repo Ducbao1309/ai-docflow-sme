@@ -52,6 +52,7 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3004",
         "http://localhost:3000",
     ]
+    cors_origin_regex: str = ""
 
     @property
     def max_upload_bytes(self) -> int:

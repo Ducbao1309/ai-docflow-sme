@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: ai-docflow-sme-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./docflow.db
+      - key: REDIS_URL
+        value: ""
+      - key: STORAGE_BACKEND
+        value: local
+      - key: LOCAL_STORAGE_DIR
+        value: ./tmp_storage
+      - key: OCR_BACKEND
+        value: auto
+      - key: AEGISGATE_API_KEY
+        value: ""
+      - key: BILLING_SANDBOX_ENABLED
+        value: "true"
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://.*\.vercel\.app$
+      - key: WEBHOOK_HMAC_SECRET
+        generateValue: true
+      - key: STRIPE_WEBHOOK_SECRET
+        generateValue: true
+      - key: PAYOS_CHECKSUM_KEY
+        generateValue: true

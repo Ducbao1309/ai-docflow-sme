@@ -1,0 +1,24 @@
+# Lightweight Dockerfile for Render Free Tier (512 MB RAM, $0 Demo/Mock Mode).
+# Excludes rapidocr-onnxruntime so digital PDFs run fast via PyMuPDF native text extraction
+# and image-only scans route safely to NEEDS_REVIEW without OOM kills.
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=10000
+
+COPY packages/docflow_core /app/packages/docflow_core
+COPY apps/api /app/apps/api
+COPY apps/worker /app/apps/worker
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir /app/packages/docflow_core /app/apps/api pillow numpy \
+    && pip install --no-cache-dir --no-deps /app/apps/worker \
+    && useradd -u 10001 -m appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+WORKDIR /app/apps/api
+EXPOSE 10000
+CMD ["sh", "-c", "uvicorn docflow_api.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
